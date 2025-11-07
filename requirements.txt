@@ -1,0 +1,10 @@
+openai
+streamlit
+python-dotenv
+pdf2image
+docx2txt
+PyPDF2
+streamlit-lottie
+fastapi 
+uvicorn 
+langchain-openai

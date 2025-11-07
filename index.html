@@ -1,0 +1,463 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>ChatShop — AI Product Finder</title>
+<style>
+    body {
+        margin: 0;
+        background-color: #121212;
+        color: #e0e0e0;
+        font-family: 'Inter', sans-serif;
+        display: flex;
+        flex-direction: column;
+        height: 100vh;
+        overflow: hidden;
+    }
+
+    header {
+        display: flex;
+        justify-content: flex-end;
+        align-items: center;
+        padding: 15px 25px;
+        border-bottom: 1px solid #2a2a2a;
+        background-color: #1a1a1a;
+        position: sticky;
+        top: 0;
+        z-index: 20;
+    }
+
+    .cart {
+        position: relative;
+        cursor: pointer;
+    }
+
+    .cart svg {
+        width: 28px;
+        height: 28px;
+        fill: #e0e0e0;
+    }
+
+    .cart-count {
+        position: absolute;
+        top: -6px;
+        right: -8px;
+        background: #10a37f;
+        color: white;
+        font-size: 12px;
+        font-weight: 600;
+        padding: 2px 6px;
+        border-radius: 50%;
+    }
+
+    .chat-container {
+        flex: 1;
+        overflow-y: auto;
+        padding: 20px;
+        display: flex;
+        flex-direction: column;
+        gap: 20px;
+        align-items: center;
+        text-align: center;
+        transition: padding-bottom 0.5s ease;
+    }
+
+    .message {
+        width: 80%;
+        padding: 14px 18px;
+        border-radius: 12px;
+        font-size: 15px;
+        line-height: 1.5;
+        transition: all 0.3s ease;
+    }
+
+    .user-message {
+        align-self: flex-end;
+        background-color: #1e1e1e;
+        text-align: right;
+    }
+
+    .bot-message {
+        background-color: #2a2a2a;
+        text-align: center;
+        align-self: center;
+    }
+
+    .input-container {
+        position: absolute;
+        left: 50%;
+        transform: translateX(-50%);
+        bottom: 40%;
+        width: 60%;
+        display: flex;
+        justify-content: center;
+        align-items: center;
+        gap: 10px;
+        background-color: #1e1e1e;
+        padding: 15px;
+        border-radius: 10px;
+        transition: all 0.6s ease-in-out;
+        box-shadow: 0 0 15px rgba(0,0,0,0.5);
+    }
+
+    .input-container.active {
+        bottom: 15px;
+        width: 80%;
+        border-radius: 12px;
+        box-shadow: 0 0 12px rgba(0,0,0,0.4);
+    }
+
+    .input-box {
+        flex: 1;
+        background: #2a2a2a;
+        border: none;
+        color: #fff;
+        padding: 12px;
+        border-radius: 8px;
+        outline: none;
+        font-size: 15px;
+    }
+
+    .send-btn {
+        background-color: #10a37f;
+        color: white;
+        border: none;
+        padding: 10px 15px;
+        border-radius: 8px;
+        cursor: pointer;
+        font-weight: 600;
+        transition: 0.2s ease;
+    }
+
+    .send-btn:hover {
+        background-color: #0e8f70;
+    }
+
+    /* Center seller cards */
+    .product-container {
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        gap: 15px;
+        width: 80%;
+    }
+
+    .product-title {
+        font-size: 18px;
+        font-weight: 600;
+        color: #10a37f;
+        margin-bottom: 10px;
+    }
+
+    .seller-card {
+        background-color: #1f1f1f;
+        border: 1px solid #333;
+        border-radius: 10px;
+        padding: 15px;
+        width: 80%;
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+    }
+
+    .seller-info {
+        text-align: left;
+        flex: 1;
+    }
+
+    .seller-name {
+        font-weight: 600;
+    }
+
+    .seller-rating {
+        color: #f1c40f;
+        font-size: 13px;
+    }
+
+    .product-id {
+        color: #888;
+        font-size: 12px;
+    }
+
+    .price {
+        color: #10a37f;
+        font-weight: 600;
+        font-size: 16px;
+    }
+
+    .actions {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+    }
+
+    .quantity-controls {
+        display: flex;
+        align-items: center;
+        background-color: #2a2a2a;
+        border-radius: 6px;
+        overflow: hidden;
+    }
+
+    .quantity-controls button {
+        background-color: #2a2a2a;
+        border: none;
+        color: white;
+        font-size: 16px;
+        padding: 5px 10px;
+        cursor: pointer;
+    }
+
+    .quantity-controls input {
+        width: 40px;
+        background-color: transparent;
+        border: none;
+        color: white;
+        text-align: center;
+        font-size: 14px;
+        pointer-events: none;
+    }
+
+    .add-btn {
+        background-color: #10a37f;
+        color: white;
+        border: none;
+        padding: 6px 10px;
+        border-radius: 6px;
+        cursor: pointer;
+        transition: 0.2s;
+    }
+
+    .add-btn:hover {
+        background-color: #0e8f70;
+    }
+
+    .cart-popup {
+        position: fixed;
+        top: 70px;
+        right: 30px;
+        width: 320px;
+        background-color: #1f1f1f;
+        border: 1px solid #333;
+        border-radius: 12px;
+        box-shadow: 0 0 15px rgba(0,0,0,0.6);
+        padding: 20px;
+        display: none;
+        flex-direction: column;
+        gap: 15px;
+        z-index: 100;
+        animation: slideIn 0.3s ease;
+    }
+
+    .cart-popup.active {
+        display: flex;
+    }
+
+    .cart-popup h3 {
+        margin: 0;
+        color: #10a37f;
+        text-align: center;
+    }
+
+    .cart-item {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        background-color: #2a2a2a;
+        border-radius: 8px;
+        padding: 10px;
+    }
+
+    .cart-item-name {
+        font-size: 14px;
+    }
+
+    .cart-item-qty {
+        font-size: 13px;
+        color: #aaa;
+    }
+
+    .proceed-btn {
+        background-color: #10a37f;
+        color: white;
+        border: none;
+        padding: 10px;
+        border-radius: 8px;
+        font-weight: 600;
+        cursor: pointer;
+        transition: 0.2s;
+    }
+
+    .proceed-btn:hover {
+        background-color: #0e8f70;
+    }
+
+    @keyframes slideIn {
+        from {opacity: 0; transform: translateX(20px);}
+        to {opacity: 1; transform: translateX(0);}
+    }
+</style>
+</head>
+<body>
+
+<header>
+    <div class="cart" id="cartIcon">
+        <svg viewBox="0 0 24 24">
+            <path d="M7 4h-2l-1 2h2l3.6 7.59-1.35 2.44c-.16.28-.25.61-.25.97a2 2 0 0 0 2 2h9v-2h-9l1.1-2h7.45c.75 0 1.41-.41 1.75-1.03l3.58-6.49a.996.996 0 0 0-.87-1.48h-15.72l-.94-2z"/>
+        </svg>
+        <div class="cart-count" id="cartCount">0</div>
+    </div>
+</header>
+
+<div class="chat-container" id="chatContainer">
+    <div class="bot-message message">👋 Hi there! Tell me which product you’re looking for, and I’ll find top sellers for you.</div>
+</div>
+
+<div class="input-container" id="inputContainer">
+    <input type="text" id="userInput" class="input-box" placeholder="Type your prompt here...">
+    <button class="send-btn" id="sendBtn">Send</button>
+</div>
+
+<div class="cart-popup" id="cartPopup">
+    <h3>Your Cart</h3>
+    <div id="cartItems"></div>
+    <button class="proceed-btn">Proceed to PR</button>
+</div>
+
+<script>
+const chatContainer = document.getElementById("chatContainer");
+const userInput = document.getElementById("userInput");
+const sendBtn = document.getElementById("sendBtn");
+const inputContainer = document.getElementById("inputContainer");
+const cartCount = document.getElementById("cartCount");
+const cartPopup = document.getElementById("cartPopup");
+const cartItemsDiv = document.getElementById("cartItems");
+const cartIcon = document.getElementById("cartIcon");
+
+let cart = [];
+let cartTotal = 0;
+let firstMessage = true;
+
+function createMessage(content, className) {
+    const msg = document.createElement("div");
+    msg.classList.add("message", className);
+    msg.innerHTML = content;
+    chatContainer.appendChild(msg);
+    chatContainer.scrollTop = chatContainer.scrollHeight;
+}
+
+function getSellersForProduct(query) {
+    const sellers = [
+        { name: "Apple Store", product: "iPhone 16", id: "APL-IPH16", price: "₹1,29,999", rating: 4.9 },
+        { name: "Google Store", product: "Pixel 10 Pro", id: "GGL-P10PRO", price: "₹89,999", rating: 4.8 },
+        { name: "Samsung Hub", product: "Galaxy S25", id: "SMS-S25", price: "₹94,499", rating: 4.7 },
+        { name: "OnePlus World", product: "OnePlus 13", id: "OP-13", price: "₹74,999", rating: 4.6 },
+        { name: "Xiaomi India", product: "Xiaomi 15 Ultra", id: "MI-15U", price: "₹69,999", rating: 4.5 },
+        { name: "Nothing Tech", product: "Nothing Phone 3", id: "NT-P3", price: "₹55,999", rating: 4.4 }
+    ];
+
+    return `
+        <div class="product-container">
+            <div class="product-title">Top Sellers for "${query}"</div>
+            ${sellers.map(s => `
+                <div class="seller-card">
+                    <div class="seller-info">
+                        <div class="seller-name">${s.name}</div>
+                        <div>${s.product}</div>
+                        <div class="product-id">${s.id}</div>
+                        <div class="seller-rating">⭐ ${s.rating}</div>
+                    </div>
+                    <div class="actions">
+                        <div class="price">${s.price}</div>
+                        <div class="quantity-controls">
+                            <button onclick="decreaseQty(this)">-</button>
+                            <input type="text" value="1" readonly>
+                            <button onclick="increaseQty(this)">+</button>
+                        </div>
+                        <button class="add-btn" onclick="addToCart(this, '${s.product}', '${s.name}')">Add</button>
+                    </div>
+                </div>
+            `).join("")}
+        </div>
+    `;
+}
+
+function increaseQty(btn) {
+    let input = btn.previousElementSibling;
+    input.value = parseInt(input.value) + 1;
+}
+
+function decreaseQty(btn) {
+    let input = btn.nextElementSibling;
+    if (parseInt(input.value) > 1) {
+        input.value = parseInt(input.value) - 1;
+    }
+}
+
+async function handleSend() {
+    const text = userInput.value.trim();
+    if (!text) return;
+
+    if (firstMessage) {
+        inputContainer.classList.add("active");
+        firstMessage = false;
+    }
+
+    createMessage(text, "user-message");
+    userInput.value = "";
+
+    try {
+        const response = await fetch("http://127.0.0.1:8000/chat", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ message: text })
+        });
+
+        const data = await response.json();
+        createMessage(data.reply, "bot-message");
+    } catch (error) {
+        console.error("Error:", error);
+        createMessage("⚠️ Unable to reach AI server.", "bot-message");
+    }
+}
+
+
+function addToCart(button, productName, sellerName) {
+    const qty = parseInt(button.previousElementSibling.querySelector("input").value);
+    if (qty > 0) {
+        cart.push({ product: productName, seller: sellerName, qty });
+        cartTotal += qty;
+        cartCount.textContent = cartTotal;
+        renderCartItems();
+        button.textContent = "Added!";
+        button.style.backgroundColor = "#0e8f70";
+        setTimeout(() => {
+            button.textContent = "Add";
+            button.style.backgroundColor = "#10a37f";
+        }, 1000);
+    }
+}
+
+function renderCartItems() {
+    cartItemsDiv.innerHTML = cart.map(item =>
+        `<div class="cart-item">
+            <div>
+                <div class="cart-item-name">${item.product}</div>
+                <div class="cart-item-qty">${item.seller} — Qty: ${item.qty}</div>
+            </div>
+        </div>`
+    ).join("");
+}
+
+sendBtn.addEventListener("click", handleSend);
+userInput.addEventListener("keypress", (e) => {
+    if (e.key === "Enter") handleSend();
+});
+
+cartIcon.addEventListener("click", () => {
+    cartPopup.classList.toggle("active");
+});
+</script>
+</body>
+</html>
